@@ -1,0 +1,18 @@
+{
+ "line": "sdr-4.1.x-patched",
+ "patched": true,
+ "patch": "sdr-patches/sdr-4.1.3-test-sources.patch",
+ "sdr_ref": "4.1.3",
+ "pinned_lettuce": "7.5.2.RELEASE",
+ "baseline": "fail",
+ "trimmed": "fail",
+ "verdict": "no impact",
+ "what": "4 test(s) fail the same way with baseline and trimmed; first: `connection.lettuce.LettuceReactiveStreamCommandsIntegrationTests#xAckDelShouldAcknowledgeAndDeleteEntries()[1]`",
+ "baseline_stage": "test",
+ "trimmed_stage": "test",
+ "compile_errors_baseline": 0,
+ "compile_errors_trimmed": 0,
+ "compile_errors_only_trimmed": 0,
+ "tests_compared": 26374,
+ "test_differences": 0
+}

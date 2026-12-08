@@ -2,6 +2,14 @@
 # Everything in here is recreated by `make setup` / `make run`.
 /work/
 
+# Per-run output of the Maven and application runs (one folder per run). The reports next to these
+# folders are generated from it and are the part that is kept in git.
+/results/*/*/
+/exp2-released-binaries/results/*/*/
+
+# Build output of the experiment 2 application
+/exp2-released-binaries/app/target/
+
 # Local tooling
 /.claude/
 /.idea/

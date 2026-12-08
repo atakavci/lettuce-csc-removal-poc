@@ -1,0 +1,18 @@
+{
+ "line": "sdr-4.2.x-patched",
+ "patched": true,
+ "patch": "sdr-patches/sdr-4.2.0-test-sources.patch",
+ "sdr_ref": "4.2.0",
+ "pinned_lettuce": "7.8.0.RELEASE",
+ "baseline": "pass",
+ "trimmed": "pass",
+ "verdict": "no impact",
+ "what": "\u2014",
+ "baseline_stage": "none",
+ "trimmed_stage": "none",
+ "compile_errors_baseline": 0,
+ "compile_errors_trimmed": 0,
+ "compile_errors_only_trimmed": 0,
+ "tests_compared": 27067,
+ "test_differences": 0
+}

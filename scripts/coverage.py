@@ -17,11 +17,13 @@ res = os.path.join(ROOT, "results", line)
 if not os.path.isdir(sdr):
     sys.exit("%s is missing; run scripts/setup.sh first" % sdr)
 os.makedirs(res, exist_ok=True)
-ref = ""
+ref = sdr_patch = ""
 info = os.path.join(res, "baseline-run1", "run-info.txt")
 if os.path.exists(info):
     m = re.search(r"sdr_ref=(\S+)", open(info).read())
     ref = m.group(1) if m else ""
+    m = re.search(r"sdr_patch=(\S+)", open(info).read())
+    sdr_patch = m.group(1) if m and m.group(1) != "none" else ""
 label = "%s (%s)" % (line, ref) if ref else line
 TEST = os.path.join(sdr, "src/test")
 MAIN = os.path.join(sdr, "src/main/java/org/springframework/data/redis")
@@ -80,8 +82,10 @@ all_names = sorted(set(name(p) for p in test_files))
 lines = []
 w = lines.append
 w("# Coverage check: %s\n" % label)
-w("Source: SDR checkout `work/%s` (untouched). Counts of executed tests come from `baseline-run1`%s.\n"
-  % (line, "" if have_reports else "; that run did not reach the test phase, so the table shows what exists in the source, not what ran"))
+if sdr_patch:
+    w("> **Patched SDR, test sources only.** This checkout has `%s` applied; nothing outside `src/test/` is changed.\n" % sdr_patch)
+w("Source: SDR checkout `work/%s` (%s). Counts of executed tests come from `baseline-run1`%s.\n"
+  % (line, "test sources patched, everything else untouched" if sdr_patch else "untouched", "" if have_reports else "; that run did not reach the test phase, so the table shows what exists in the source, not what ran"))
 w("## SDR tests that exercise Lettuce\n")
 w("- Test source files in total: %d" % len(test_files))
 w("- In `connection/lettuce` (Lettuce-specific): %d" % len(lettuce_pkg))

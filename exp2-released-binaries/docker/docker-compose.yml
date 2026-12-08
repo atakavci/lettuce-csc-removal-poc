@@ -1,0 +1,26 @@
+# Redis endpoints for the released-binaries experiment. Ports differ from SDR's own test setup
+# (6379.., 7379.., 26379..) so both can run on the same machine.
+name: sdr-binary-exp
+services:
+  redis:
+    image: ${REDIS_IMAGE:-redis:8.6.2}
+    container_name: sbe-redis
+    tmpfs:
+      - /data
+    volumes:
+      - ./redis-start.sh:/redis-start.sh:ro
+    command: ["sh", "/redis-start.sh"]
+    ports:
+      - "6390:6390"
+      - "6391:6391"
+      - "6392:6392"
+      - "26390:26390"
+      - "7390:7390"
+      - "7391:7391"
+      - "7392:7392"
+      - "7393:7393"
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /data/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 60

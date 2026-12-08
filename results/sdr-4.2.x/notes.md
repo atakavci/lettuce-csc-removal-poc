@@ -18,18 +18,15 @@ compile against Lettuce 8.0 with both jars. Test compilation stops on two things
   Reactor' not required (#3731)" (`f50e956f5`, 2026-10-14). The same commit turned `subscribe(Consumer<Event>)`
   from a default method into an abstract one, so every custom `EventBus` must now implement it.
 
-**These six errors are the whole compile problem on this line (what-if check, 2026-12-08).** On a scratch copy
-of the 4.2.0 sources, outside this repository and never used for a verdict, two test files were changed
-(5 lines): the two imports in `LettuceConnectionFactoryTests` now point to `io.lettuce.core.resource`, and the
-anonymous `EventBus` in `LettuceTestClientResources` implements `subscribe(Consumer<Event>)` (returning a no-op
-`Subscription`) instead of `get()`. With that, `./mvnw clean test-compile -Pci` succeeds against both
-`8.0.0-BASELINE` and `8.0.0-TRIMMED` (989 test classes each). SDR `main` and the `4.2.x` branch head still
-contained the old code on 2026-12-01, so they are expected to fail the same way.
+**These six errors are the whole compile problem on this line.** With the two test files adapted (5 lines,
+`sdr-patches/sdr-4.2.0-test-sources.patch`), the full test tree compiles and runs against both jars; that is
+the line `sdr-4.2.x-patched`. SDR `main` still contains the old code and fails the same way
+(`../sdr-main/verdict.md`).
 
 **Why this is not blamed on the removal.** The baseline jar (nothing removed) fails in exactly the same
 way, the SDR source has no reference to any of the six removed types, and the baseline and trimmed jars
 are byte-identical except for the removed classes and version metadata (`results/lettuce/jar-diff.txt`).
 
-**What could not be shown.** No test ran with either jar, so "runs" was not exercised by a test run on
-this line. The jar diff makes a behaviour change from the removal implausible (no remaining Lettuce class
-changed, and SDR never names the removed classes), but that is an argument, not a test result.
+**What could not be shown on this line.** No test ran with either jar, because unmodified SDR test sources
+do not compile. The same release is tested with patched test sources (and nothing else changed) on the line
+`sdr-4.2.x-patched`: see `../sdr-4.2.x-patched/verdict.md`, where SDR's full suite ran with both jars.

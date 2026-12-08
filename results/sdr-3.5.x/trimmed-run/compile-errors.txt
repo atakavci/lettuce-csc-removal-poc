@@ -1,1 +1,0 @@
-~/.m2/repository/io/lettuce/lettuce-core/8.0.0-TRIMMED/lettuce-core-8.0.0-TRIMMED.jar!/META-INF/lettuce-core.kotlin_module:[-1,-1]	Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.2.0, expected version is 1.9.0.

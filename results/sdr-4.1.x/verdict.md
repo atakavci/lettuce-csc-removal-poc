@@ -5,7 +5,7 @@
 - What fails: test sources do not compile: 6 error(s), same set with baseline and trimmed; first: `src/test/java/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactoryTests.java:[22,23]` cannot find symbol | symbol:   class EpollProvider | location: package io.lettuce.core
 - SDR: `4.1.3` at `bfcb38807724` (pins Lettuce `7.5.2.RELEASE`), source untouched (0 modified files before, 0 after each run)
 - Redis: `redis:8.6.2`; JDK: openjdk version "17.0.21.1" 2026-11-17
-- Command (identical for all three runs apart from the version): `./mvnw -B -ntp clean test -Pci -Djavadoc.offline-links.skip=true -Dlettuce=<version>`
+- Command (identical for all three runs apart from the version): `./mvnw -B -ntp clean test -Pci -Djavadoc.offline-links.skip=true -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false -Dlettuce=<version>`
 - Version override: -Dlettuce=<version> (the <lettuce> property of SDR's pom.xml)
 
 ## Runs
@@ -59,7 +59,11 @@ compile against Lettuce 8.0 with both jars. Test compilation stops on two things
 way, the SDR source has no reference to any of the six removed types, and the baseline and trimmed jars
 are byte-identical except for the removed classes and version metadata (`results/lettuce/jar-diff.txt`).
 
-**What could not be shown.** No test ran with either jar, so "runs" was not exercised by a test run on
-this line. The jar diff makes a behaviour change from the removal implausible (no remaining Lettuce class
-changed, and SDR never names the removed classes), but that is an argument, not a test result.
+**What could not be shown on this line.** No test ran with either jar, because unmodified SDR test sources
+do not compile. The same release is tested with patched test sources (and nothing else changed) on the line
+`sdr-4.1.x-patched`: see `../sdr-4.1.x-patched/verdict.md`, where SDR's full suite ran with both jars.
+
+**Control run with the pinned Lettuce.** One extra run of this unmodified checkout was made with
+the Lettuce version SDR 4.1.3 pins (`7.5.2.RELEASE`): 26,374 tests, 24,004 passed, 0 failed. It is not part of
+the verdict; it is the reference that shows which failures on `sdr-4.1.x-patched` come from Lettuce 8.0.
 

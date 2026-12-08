@@ -26,7 +26,7 @@ actual="$(ls "$PKG" | sed 's/\.java$//' | sort | tr '\n' ' ' | sed 's/ $//')"
 git rm -q -r "$PKG"
 echo "removed  $PKG/ (6 types)"
 
-# 2. the test class for them. Decision 1 (docs/decisions.md): delete the whole class,
+# 2. the test class for them. Decision 1 (lettuce/removal-log.md): delete the whole class,
 #    including its two raw CLIENT TRACKING tests.
 if [ -d "$TEST_PKG" ]; then
   others="$(ls "$TEST_PKG" | grep -v '^ClientsideCachingIntegrationTests\.java$' || true)"

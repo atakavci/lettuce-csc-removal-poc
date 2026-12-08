@@ -1,0 +1,19 @@
+{
+ "line": "sdr-main-patched",
+ "patched": true,
+ "patch": "sdr-patches/sdr-main-test-sources.patch",
+ "sdr_ref": "main@799a4dbeeba5",
+ "pinned_lettuce": "7.8.0.RELEASE",
+ "baseline": "pass",
+ "trimmed": "pass",
+ "verdict": "no impact",
+ "what": "\u2014",
+ "baseline_stage": "none",
+ "trimmed_stage": "none",
+ "compile_errors_baseline": 0,
+ "compile_errors_trimmed": 0,
+ "compile_errors_only_trimmed": 0,
+ "tests_compared": 27068,
+ "test_differences": 0,
+ "snapshot": true
+}

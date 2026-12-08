@@ -35,9 +35,16 @@ if b:
 w("| SDR line | Baseline | Trimmed | Verdict | What fails (one line + reference) |")
 w("|---|---|---|---|---|")
 for r in rows:
-    w("| `%s` (`%s`, pins Lettuce `%s`) | %s | %s | %s | %s |" % (
-        r["line"], r["sdr_ref"], r["pinned_lettuce"], r["baseline"], r["trimmed"], r["verdict"], r["what"].replace("|", "\\|")))
+    label = "`%s` (`%s`%s, pins Lettuce `%s`)" % (
+        r["line"], r["sdr_ref"], " **+ test-source patch**" if r.get("patched") else "", r["pinned_lettuce"])
+    w("| %s | %s | %s | %s | %s |" % (label, r["baseline"], r["trimmed"], r["verdict"], r["what"].replace("|", "\\|")))
 w("")
+for r in rows:
+    if r.get("patched"):
+        w("`%s` runs from a **patched copy of SDR**: `%s` changes test sources only (nothing outside `src/test/`)."
+          % (r["line"], r["patch"]))
+        w("SDR production sources and the build are %s. Every other line uses unmodified SDR sources.\n"
+          % ("unchanged" if r.get("snapshot") else "as released"))
 w("Failures that occur with both the baseline and the trimmed jar are pre-existing and are not blamed on the removal.")
 w("Verdict rules are listed at the top of `scripts/compare.py`; details per line are in `<line>/verdict.md`.\n")
 if rows:

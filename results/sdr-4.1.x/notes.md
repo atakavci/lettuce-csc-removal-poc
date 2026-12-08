@@ -13,6 +13,10 @@ compile against Lettuce 8.0 with both jars. Test compilation stops on two things
 way, the SDR source has no reference to any of the six removed types, and the baseline and trimmed jars
 are byte-identical except for the removed classes and version metadata (`results/lettuce/jar-diff.txt`).
 
-**What could not be shown.** No test ran with either jar, so "runs" was not exercised by a test run on
-this line. The jar diff makes a behaviour change from the removal implausible (no remaining Lettuce class
-changed, and SDR never names the removed classes), but that is an argument, not a test result.
+**What could not be shown on this line.** No test ran with either jar, because unmodified SDR test sources
+do not compile. The same release is tested with patched test sources (and nothing else changed) on the line
+`sdr-4.1.x-patched`: see `../sdr-4.1.x-patched/verdict.md`, where SDR's full suite ran with both jars.
+
+**Control run with the pinned Lettuce.** One extra run of this unmodified checkout was made with
+the Lettuce version SDR 4.1.3 pins (`7.5.2.RELEASE`): 26,374 tests, 24,004 passed, 0 failed. It is not part of
+the verdict; it is the reference that shows which failures on `sdr-4.1.x-patched` come from Lettuce 8.0.

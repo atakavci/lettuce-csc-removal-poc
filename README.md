@@ -5,63 +5,68 @@ Lettuce 7.8 deprecated the six types in `io.lettuce.core.support.caching` (`Clie
 checks whether Spring Data Redis (SDR) still compiles and runs when Lettuce 8.0 removes them.
 
 It builds Lettuce `main` twice, once untouched (`8.0.0-BASELINE`) and once with the types removed
-(`8.0.0-TRIMMED`), and runs the test suite of each maintained SDR release against both. Only the Lettuce
-version changes between runs; SDR source is never modified.
+(`8.0.0-TRIMMED`), and compares SDR's behaviour with the two jars in two independent experiments.
 
-## Result (run of 2026-12-08, Lettuce `main` at `62da7d23283d`)
+## The experiments
 
-**The removal breaks nothing in SDR, but no SDR release compiles against Lettuce 8.0 at all, so no test
-could run.** The compile failures are identical with the baseline and the trimmed jar and come from other
-Lettuce 8.0 changes.
+### Experiment 1: SDR from source, SDR's own tests
 
-| SDR line | Baseline | Trimmed | Verdict | What fails |
-|---|---|---|---|---|
-| 4.2.x (`4.2.0`, pins Lettuce 7.8.0) | fail | fail | pre-existing break | Test sources: `EpollProvider`/`KqueueProvider` moved to `io.lettuce.core.resource`; `EventBus` no longer declares `get()` |
-| 4.1.x (`4.1.3`, pins Lettuce 7.5.2) | fail | fail | pre-existing break | Same as 4.2.x |
-| 4.0.x (`4.0.9`, pins Lettuce 6.8.2) | fail | fail | pre-existing break | Production sources: `RedisURI.getPassword()`/`getUsername()` and `keys(K pattern)` are gone |
-| 3.5.x (`3.5.13`, pins Lettuce 6.6.0) | fail | fail | pre-existing break | Kotlin 1.9 compiler cannot read Lettuce 8.0's Kotlin 2.2 metadata |
+SDR is built from source, at `main` and at its release tags (`4.2.0`, `4.1.3`, `4.0.9`, `3.5.13`), and runs
+its own test suite three times per revision: twice with the baseline jar, once with the trimmed jar. Only
+the Lettuce version changes between runs. Three more lines run `main`, `4.2.0` and `4.1.3` with patched test
+sources, because unmodified SDR does not compile its tests against Lettuce 8.0.
 
-What supports "the removal breaks nothing":
+Description: [`docs/experiment1.md`](docs/experiment1.md). Its files are at the repository root.
 
-- No SDR line references any of the six types or their package, in production or test code.
-- The compile errors of the trimmed run are exactly those of the baseline runs, on every line.
-- The two jars are byte-identical except for the seven removed class files and three files that carry the
-  version ([`results/lettuce/jar-diff.txt`](results/lettuce/jar-diff.txt)).
+### Experiment 2: released SDR binaries, Lettuce jar swapped
 
-What is not shown: runtime behaviour by test run. Until SDR compiles against Lettuce 8.0, the test-by-test
-comparison in the guideline cannot produce data. `main` was not run (it needs `repo.spring.io`).
+An application with 60 SDR usage scenarios is compiled once per release against the released SDR binary
+from Maven Central (the four releases above). It then runs four times against live standalone, sentinel and
+cluster endpoints: with the Lettuce version the release pins, twice with the baseline jar, and once with the
+trimmed jar. Only the Lettuce jar on the classpath changes between runs.
 
-Generated detail: [`results/summary.md`](results/summary.md), then `verdict.md` and `coverage-check.md`
-under `results/<line>/`.
+Description: [`exp2-released-binaries/README.md`](exp2-released-binaries/README.md). Its files are in
+[`exp2-released-binaries/`](exp2-released-binaries).
 
-### What would unblock a real test comparison
+## Result (Lettuce `main` at `62da7d23283d`; runs of 2026-12-08, SDR `main` on 2026-12-10)
 
-On 4.2.x the six test-compile errors are the whole problem. A what-if check on a scratch copy showed that
-changing five lines in two SDR test files (`LettuceConnectionFactoryTests`, `LettuceTestClientResources`)
-makes the full test tree compile against both jars; see
-[`results/sdr-4.2.x/notes.md`](results/sdr-4.2.x/notes.md). Running the suite from such a patched copy, or
-re-running this POC once SDR itself has adapted to Lettuce 8.0, would produce the test-by-test comparison.
-The first option relaxes the guideline's rule that SDR source is never changed and was not done here.
+**Removing the six types has no effect on SDR in any check.** Everything that fails, fails identically with
+the baseline jar, where nothing is removed. Separately, and unrelated to the removal: neither SDR `main` nor
+any SDR release is ready for Lettuce 8.0 itself.
+
+The figures and the cause of every failure are in the result files:
+
+| | Experiment 1 | Experiment 2 |
+|---|---|---|
+| Summary, one row per SDR version | [`results/summary.md`](results/summary.md) | [`exp2-released-binaries/results/summary.md`](exp2-released-binaries/results/summary.md) |
+| Per SDR version | `results/<line>/verdict.md`: runs, failures and their cause<br>`results/<line>/coverage-check.md`: what SDR's tests cover | `exp2-released-binaries/results/sdr-<version>/comparison.md`: runs, classpath, status of every scenario |
+| The two Lettuce jars | [`results/lettuce/`](results/lettuce): what was built, and their diff | the same jars |
+
+The output of the individual runs is not kept in git. A run writes it next to these reports, in one folder
+per run.
 
 ## Run it again
 
 Prerequisites: Linux, Docker with Compose v2, JDK 17, git, Python 3, GNU make and sed, access to GitHub,
-Maven Central and Docker Hub. Ports 6379–6382, 7379–7382 and 26379–26382 must be free. JDK 17 is picked up
-from `JAVA_HOME` or common install paths; set `POC_JAVA_HOME` otherwise.
+Maven Central and Docker Hub. The `main` lines of experiment 1 also need `https://repo.spring.io`, from
+which Maven downloads the Spring Data snapshots by itself
+([without that host](docs/experiment1.md#run-it)). Experiment 2 also needs Maven on the `PATH`. Ports 6379–6382, 7379–7382 and
+26379–26382 must be free. JDK 17 is picked up from `JAVA_HOME` or common install paths; set `POC_JAVA_HOME`
+otherwise.
 
 ```
 make setup                 # clone Lettuce + SDR, build and install both jars (about 5 minutes)
-make run                   # baseline x2 + trimmed for every SDR line, verdicts, summary
-make run LINE=sdr-4.2.x    # one line only
-make report                # rebuild verdicts and summary from results/ (no builds, no Docker)
+make run                   # experiment 1: baseline x2 + trimmed for every SDR line, verdicts, summary
+make run LINE=sdr-4.2.x    # experiment 1, one line only
+make report                # rebuild the experiment 1 verdicts and summary from a local run (no builds, no Docker)
+make exp2                  # experiment 2: 4 runs per release, reports (needs make setup)
+make exp2-report           # rebuild the experiment 2 reports from a local run
 ```
 
 Side effects outside this folder: `make setup` installs `io.lettuce:lettuce-core:8.0.0-BASELINE` and
 `8.0.0-TRIMMED` into `~/.m2/repository`, and `make run` starts and removes the containers `redis-master`,
-`redis-auth`, `redis-cluster`, `sentinel-init` and `cluster-init`. Nothing is published anywhere.
-
-A run that only fails to compile takes about a minute. A run that reaches the tests takes as long as SDR's
-test suite.
+`redis-auth`, `redis-cluster`, `sentinel-init` and `cluster-init` (`make exp2`: `sbe-redis`, on ports
+6390–6392, 7390–7393 and 26390). Nothing is published anywhere.
 
 ## Change what is tested
 
@@ -70,33 +75,29 @@ Everything pinned is in [`poc.lock`](poc.lock); a value set in the environment w
 - **Newer Lettuce:** `LETTUCE_REF=main make setup`. The removal is applied by rule
   ([`scripts/trim.sh`](scripts/trim.sh)), so it keeps working when the patch no longer applies, and it stops
   if it meets a reference it does not know.
-- **Other SDR versions:** edit `SDR_LINES` (`folder=tag-or-branch`). Release tags resolve from Maven Central.
-  Branch heads and `main` are snapshots and need `https://repo.spring.io`; add `sdr-main=main` where that is
-  reachable.
 - **Redis version:** `REDIS_IMAGE`.
+- **Other SDR versions:** `SDR_LINES` and `SDR_PATCHES` in `poc.lock` for experiment 1
+  ([how](docs/experiment1.md#run-it)), [`exp2-released-binaries/lines.conf`](exp2-released-binaries/lines.conf)
+  for experiment 2.
 
 ## Layout
 
 ```
-poc.lock                 pinned inputs: Lettuce commit, SDR tags, Redis image, JDK, jar version names
-Makefile                 entry points
+poc.lock                 pinned inputs: Lettuce commit, SDR revisions, Redis image, JDK, jar version names
+Makefile                 entry points for both experiments
+docs/experiment1.md      experiment 1: method, patched lines, Redis environment, results, limits
 docs/guideline.md        the POC guideline as provided
-docs/decisions.md        where the execution deviates from the guideline, and who decided
 lettuce/trimmed.patch    the removal against the pinned Lettuce commit
-lettuce/removal-log.md   every file deleted or edited, and the decisions
-scripts/                 setup, trim, run, extract, compare, coverage, summary
-results/summary.md       one table, one row per SDR line
-results/lettuce/         what was built, and the diff of the two jars
-results/<line>/          verdict.md, coverage-check.md, notes.md, and per run: run-info, preflight,
-                         dependency tree, compile errors, per-test outcomes
+lettuce/removal-log.md   every file deleted or edited in Lettuce
+sdr-patches/             experiment 1: test-source-only patches for the patched lines
+scripts/                 experiment 1: setup, trim, run, extract, compare, coverage, summary
+results/                 experiment 1: summary.md, lettuce/, and one folder of reports per SDR line
+exp2-released-binaries/  experiment 2: README, application, Redis setup, run script, results/
 work/                    git-ignored: clones and raw output (build logs, surefire reports)
 ```
-
-How verdicts are derived is documented at the top of [`scripts/compare.py`](scripts/compare.py).
-`results/<line>/notes.md` is hand-written analysis for the pinned run; everything else under `results/` is
-generated.
 
 ## Licensing note
 
 `lettuce/trimmed.patch` contains source lines from [Lettuce](https://github.com/redis/lettuce) (MIT License,
-Copyright Redis Ltd.). Spring Data Redis sources are not part of this repository.
+Copyright Redis Ltd.). `sdr-patches/` contains a few lines of
+[Spring Data Redis](https://github.com/spring-projects/spring-data-redis) test sources (Apache License 2.0).

@@ -5,7 +5,7 @@
 - What fails: production sources do not compile: 1 error(s), same set with baseline and trimmed; first: `~/.m2/repository/io/lettuce/lettuce-core/<lettuce-version>/lettuce-core-<lettuce-version>.jar!/META-INF/lettuce-core.kotlin_module:[-1,-1]` Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.2.0, expec
 - SDR: `3.5.13` at `42619b203148` (pins Lettuce `6.6.0.RELEASE`), source untouched (0 modified files before, 0 after each run)
 - Redis: `redis:8.6.2`; JDK: openjdk version "17.0.21.1" 2026-11-17
-- Command (identical for all three runs apart from the version): `./mvnw -B -ntp clean test -Pci -Djavadoc.offline-links.skip=true -Dlettuce=<version>`
+- Command (identical for all three runs apart from the version): `./mvnw -B -ntp clean test -Pci -Djavadoc.offline-links.skip=true -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false -Dlettuce=<version>`
 - Version override: -Dlettuce=<version> (the <lettuce> property of SDR's pom.xml)
 
 ## Runs
@@ -51,7 +51,7 @@ further Java-level incompatibilities (such as those seen on 4.0.x) stay hidden b
 way, the SDR source has no reference to any of the six removed types, and the baseline and trimmed jars
 are byte-identical except for the removed classes and version metadata (`results/lettuce/jar-diff.txt`).
 
-**What could not be shown.** No test ran with either jar, so "runs" was not exercised by a test run on
-this line. The jar diff makes a behaviour change from the removal implausible (no remaining Lettuce class
-changed, and SDR never names the removed classes), but that is an argument, not a test result.
+**What could not be shown on this line.** No test ran with either jar, and a test-source patch cannot change
+that here: SDR production code itself does not build against Lettuce 8.0. The released binary of this SDR
+version is exercised with both jars in experiment 2 (`exp2-released-binaries/`), with identical outcomes.
 

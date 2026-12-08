@@ -3,8 +3,8 @@
 
 usage: compare.py <sdr-folder>          e.g. compare.py sdr-4.2.x
 
-Reads only the compact files in results/<sdr-folder>/, so it also works on a fresh clone of this
-repository. Writes results/<sdr-folder>/verdict.md and verdict.json.
+Reads only the compact per-run files in results/<sdr-folder>/<run>/, which a local run writes (they are
+not kept in git). Writes results/<sdr-folder>/verdict.md and verdict.json.
 
 Verdict rules
   API break            trimmed has a compile error that baseline does not have
@@ -118,7 +118,8 @@ elif diffs:
     what = "%d stable test(s) differ, none points at the removed types; first: `%s`" % (len(diffs), diffs[0])
 else:
     verdict = "no impact"
-    what = "—" if not pre else "%d pre-existing failure(s), same with baseline and trimmed" % len(pre)
+    what = "—" if not pre else "%d test(s) fail the same way with baseline and trimmed; first: `%s`" % (
+        len(pre), re.sub(r"^org\.springframework\.data\.redis\.", "", pre[0]))
 
 bstate = "pass" if all(stat[r].get("build") == "SUCCESS" for r in RUNS[:2]) else "fail"
 tstate = "pass" if stat["trimmed-run"].get("build") == "SUCCESS" else "fail"
@@ -129,12 +130,30 @@ stage_txt = {"main-compile": "production sources do not compile", "test-compile"
 L = []
 w = L.append
 i1 = info["baseline-run1"]
+patch = i1.get("sdr_patch", "none")
+patched = patch not in ("none", "")
+# A snapshot build (a branch such as main) is not a release, so its reports cannot say "as released".
+snapshot = i1.get("sdr_version", "").endswith("-SNAPSHOT")
 w("# Verdict: %s\n" % line)
+if patched:
+    w("> **Patched SDR, test sources only.** These runs use SDR `%s` with `%s` applied: %s file(s) under"
+      % (i1.get("sdr_ref", "?"), patch, i1.get("sdr_modified_files", "?")))
+    w("> `src/test/` are changed, %s outside it. SDR production sources and the build are %s."
+      % (i1.get("sdr_modified_outside_src_test", "?"), "unchanged" if snapshot else "exactly as released"))
+    w("> The verdict is about %s SDR production code exercised by adapted tests, not about an unmodified"
+      % ("unchanged" if snapshot else "released"))
+    w("> SDR checkout (for that, see the line without the `-patched` suffix).\n")
 w("**%s**\n" % verdict)
 w("- What fails: %s" % what)
-w("- SDR: `%s` at `%s` (pins Lettuce `%s`), source untouched (%s modified files before, %s after each run)"
-  % (i1.get("sdr_ref", "?"), i1.get("sdr_sha", "?")[:12], i1.get("sdr_pinned_lettuce", "?"),
-     i1.get("sdr_modified_files", "?"), info["trimmed-run"].get("sdr_modified_files_after", "?")))
+if patched:
+    w("- SDR: `%s` at `%s` (pins Lettuce `%s`) **plus `%s`**: %s test file(s) modified, %s file(s) modified outside `src/test/` (before and after each run: %s / %s)"
+      % (i1.get("sdr_ref", "?"), i1.get("sdr_sha", "?")[:12], i1.get("sdr_pinned_lettuce", "?"), patch,
+         i1.get("sdr_modified_files", "?"), i1.get("sdr_modified_outside_src_test", "?"),
+         i1.get("sdr_modified_outside_src_test", "?"), info["trimmed-run"].get("sdr_modified_outside_src_test_after", "?")))
+else:
+    w("- SDR: `%s` at `%s` (pins Lettuce `%s`), source untouched (%s modified files before, %s after each run)"
+      % (i1.get("sdr_ref", "?"), i1.get("sdr_sha", "?")[:12], i1.get("sdr_pinned_lettuce", "?"),
+         i1.get("sdr_modified_files", "?"), info["trimmed-run"].get("sdr_modified_files_after", "?")))
 w("- Redis: `%s`; JDK: %s" % (i1.get("redis_image", "?"), i1.get("jdk", "?")))
 w("- Command (identical for all three runs apart from the version): `%s`" % i1.get("command", "?").replace(i1.get("lettuce", ""), "<version>"))
 w("- Version override: %s\n" % i1.get("override_method", "?"))
@@ -202,10 +221,11 @@ if os.path.exists(notes):
     w(open(notes).read().strip() + "\n")
 
 open(os.path.join(base, "verdict.md"), "w").write("\n".join(L) + "\n")
-json.dump({"line": line, "sdr_ref": i1.get("sdr_ref", "?"), "pinned_lettuce": i1.get("sdr_pinned_lettuce", "?"),
+json.dump({"line": line, "patched": patched, "patch": patch if patched else "", "sdr_ref": i1.get("sdr_ref", "?"), "pinned_lettuce": i1.get("sdr_pinned_lettuce", "?"),
            "baseline": bstate, "trimmed": tstate, "verdict": verdict, "what": what,
            "baseline_stage": stat["baseline-run1"].get("stage"), "trimmed_stage": stat["trimmed-run"].get("stage"),
            "compile_errors_baseline": len(base_err), "compile_errors_trimmed": len(t),
-           "compile_errors_only_trimmed": len(new_in_trimmed), "tests_compared": len(stable), "test_differences": len(diffs)},
+           "compile_errors_only_trimmed": len(new_in_trimmed), "tests_compared": len(stable), "test_differences": len(diffs),
+           **({"snapshot": True} if snapshot else {})},
           open(os.path.join(base, "verdict.json"), "w"), indent=1)
 print("%s: %s" % (line, verdict))

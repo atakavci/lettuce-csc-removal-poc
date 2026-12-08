@@ -1,5 +1,7 @@
 {
  "line": "sdr-4.0.x",
+ "patched": false,
+ "patch": "",
  "sdr_ref": "4.0.9",
  "pinned_lettuce": "6.8.2.RELEASE",
  "baseline": "fail",

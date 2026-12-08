@@ -1,9 +1,0 @@
-build=FAILURE
-failed_goal=kotlin-maven-plugin:compile
-stage=main-compile
-compile_errors=1
-tests=0
-pass=0
-fail=0
-error=0
-skipped=0

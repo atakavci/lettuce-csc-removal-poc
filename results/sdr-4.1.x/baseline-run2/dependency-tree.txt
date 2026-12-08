@@ -1,2 +1,0 @@
-[INFO] \- io.lettuce:lettuce-core:jar:8.0.0-BASELINE:compile (optional)
-[INFO] BUILD SUCCESS

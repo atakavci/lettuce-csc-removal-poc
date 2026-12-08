@@ -11,10 +11,17 @@ TRIMMED_VERSION=8.0.0-TRIMMED
 
 # --- Spring Data Redis -----------------------------------------------------
 SDR_REPO=https://github.com/spring-projects/spring-data-redis.git
-# folder=ref pairs. ref is a tag or branch. Release tags resolve from Maven Central only;
-# branch heads and `main` are -SNAPSHOT builds and additionally need https://repo.spring.io.
-# To add main:  sdr-main=main
-SDR_LINES="sdr-4.2.x=4.2.0 sdr-4.1.x=4.1.3 sdr-4.0.x=4.0.9 sdr-3.5.x=3.5.13"
+# folder=ref pairs. ref is a tag, a branch, or branch@commit (the branch pinned to that commit).
+# Release tags resolve from Maven Central only. Branches such as `main` are -SNAPSHOT builds: Maven
+# downloads their Spring Data snapshot dependencies from https://repo.spring.io/snapshot (declared in
+# SDR's own pom.xml), so that host must be reachable. Without it, remove the two sdr-main lines.
+# sdr-main is pinned to the commit of `main` used for the recorded results. Set it to `main` to test
+# the current head.
+SDR_LINES="sdr-main=main@799a4dbeeba52857ef6959e3bf50b19aa2d88d1c sdr-main-patched=main@799a4dbeeba52857ef6959e3bf50b19aa2d88d1c sdr-4.2.x=4.2.0 sdr-4.2.x-patched=4.2.0 sdr-4.1.x=4.1.3 sdr-4.1.x-patched=4.1.3 sdr-4.0.x=4.0.9 sdr-3.5.x=3.5.13"
+# Lines that run from a PATCHED copy of SDR: folder=patch file (relative to the repository root).
+# A patch may only touch files under src/test/ (enforced by setup.sh and run-sdr.sh); SDR production
+# sources and the build stay unchanged. Results of such a line are labelled as patched.
+SDR_PATCHES="sdr-main-patched=sdr-patches/sdr-main-test-sources.patch sdr-4.2.x-patched=sdr-patches/sdr-4.2.0-test-sources.patch sdr-4.1.x-patched=sdr-patches/sdr-4.1.3-test-sources.patch"
 # Line whose docker-compose Redis setup is used for lines that ship none (3.5.x).
 COMPOSE_FALLBACK_LINE=sdr-4.0.x
 

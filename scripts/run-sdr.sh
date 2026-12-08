@@ -5,13 +5,17 @@
 #   e.g. run-sdr.sh sdr-4.2.x baseline-run1 8.0.0-BASELINE
 #
 # - SDR source is never modified; only -Dlettuce=<version> is passed.
+#   Exception: a line listed in SDR_PATCHES (poc.lock) runs from a copy whose TEST sources carry that
+#   patch. Production sources and the build must be unmodified there too; this is checked before the run.
+# - A line that is a snapshot build (a branch such as main) resolves its Spring Data snapshot dependencies
+#   from https://repo.spring.io/snapshot, as SDR's own pom.xml declares.
 # - Redis comes from SDR's own docker-compose setup with the image pinned to $REDIS_IMAGE for every
 #   line. A line without a compose file (3.5.x) uses the one from $COMPOSE_FALLBACK_LINE.
 # - Redis is torn down (volumes included) before and after every run.
 # - Raw output (build log, surefire reports, container logs) goes to work/raw/<line>/<run>/,
-#   the compact path-free extract to results/<line>/<run>/.
+#   the compact path-free extract to results/<line>/<run>/ (git-ignored; the reports are built from it).
 #
-# exit: 0 build ok | 1 compile or test failure (a result) | 90-93 environmental failure (stop)
+# exit: 0 build ok | 1 compile or test failure (a result) | 90-95 environmental failure (stop)
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 select_jdk
@@ -20,6 +24,13 @@ LINE="${1:?sdr folder}"; RUN="${2:?run name}"; LETTUCE="${3:?lettuce version}"
 SDR="$WORK/$LINE"
 [ -d "$SDR/.git" ] || die "$SDR is missing; run scripts/setup.sh first" 90
 OUT="$RAW/$LINE/$RUN"; RES="$RESULTS/$LINE/$RUN"
+PATCH="$(sdr_patch "$LINE")"
+if [ -z "$PATCH" ]; then
+  [ "$(sdr_modified "$SDR")" = 0 ] || die "$LINE has local modifications; SDR source must stay untouched" 90
+else
+  [ "$(sdr_modified "$SDR")" != 0 ] || die "$LINE is configured with $PATCH but the patch is not applied; run scripts/setup.sh" 90
+  [ "$(sdr_modified_outside_tests "$SDR")" = 0 ] || die "$LINE has modifications outside src/test/; only test sources may be patched" 90
+fi
 
 COMPOSE_SRC="$SDR"
 [ -f "$SDR/src/test/resources/docker-env/docker-compose.yml" ] || COMPOSE_SRC="$WORK/$COMPOSE_FALLBACK_LINE"
@@ -39,7 +50,8 @@ finish() { # copy the compact files to results/ and exit
 }
 
 info "line=$LINE run=$RUN lettuce=$LETTUCE redis_image=$REDIS_IMAGE"
-info "sdr_ref=$(sdr_ref "$LINE") sdr_sha=$(git -C "$SDR" rev-parse HEAD) sdr_modified_files=$(git -C "$SDR" status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
+info "sdr_ref=$(ref_label "$(sdr_ref "$LINE")") sdr_version=$(sdr_version "$SDR") sdr_sha=$(git -C "$SDR" rev-parse HEAD) sdr_modified_files=$(sdr_modified "$SDR")"
+info "sdr_patch=${PATCH:-none} sdr_modified_outside_src_test=$(sdr_modified_outside_tests "$SDR")"
 info "sdr_pinned_lettuce=$(sed -nE 's/.*<lettuce>([^<$]+)<\/lettuce>.*/\1/p' "$SDR/pom.xml" | head -1)"
 info "compose_file=${COMPOSE_FILE#$WORK/}"
 info "jdk=$(java -version 2>&1 | head -1)"
@@ -85,7 +97,11 @@ fi
 cd "$SDR"
 ./mvnw -B -ntp dependency:tree -Dlettuce="$LETTUCE" -Dincludes=io.lettuce > "$OUT/dependency-tree.txt" 2>&1
 if ! grep -q "io.lettuce:lettuce-core:jar:$LETTUCE:" "$OUT/dependency-tree.txt"; then
-  info "ENV_FAIL=lettuce-core $LETTUCE is not on the classpath (is it installed? run scripts/setup.sh)"
+  if grep -q -E "Non-resolvable parent POM|Could not (find|resolve|transfer) .*SNAPSHOT" "$OUT/dependency-tree.txt"; then
+    info "ENV_FAIL=snapshot dependencies of $LINE could not be resolved (snapshot builds need https://repo.spring.io/snapshot)"
+  else
+    info "ENV_FAIL=lettuce-core $LETTUCE is not on the classpath (is it installed? run scripts/setup.sh)"
+  fi
   tail -20 "$OUT/dependency-tree.txt"; compose down -v --remove-orphans >> "$OUT/redis-env.log" 2>&1; finish 92
 fi
 info "classpath=$(grep -o "io.lettuce:lettuce-core:[^ ]*" "$OUT/dependency-tree.txt" | head -1)"
@@ -94,9 +110,14 @@ info "override_method=-Dlettuce=<version> (the <lettuce> property of SDR's pom.x
 # --- the run: SDR's own \`make test\` command plus the Lettuce override -------------------
 # -Djavadoc.offline-links.skip=true: the ci profile otherwise unpacks lettuce-core's javadoc jar to
 # link SDR's javadoc; the locally installed jars have none. No effect on compilation or tests.
-MVN_ARGS=(-B -ntp clean test -Pci -Djavadoc.offline-links.skip=true -Dlettuce="$LETTUCE")
+# -Ddevelocity.cache.*.enabled=false: SDR's build ships the Develocity extension with a local build cache.
+# With identical inputs it replays the test goal ("Loaded from the build cache") instead of running it,
+# which would turn the second baseline run into a copy of the first. Every run must execute for real.
+MVN_ARGS=(-B -ntp clean test -Pci -Djavadoc.offline-links.skip=true
+          -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false
+          -Dlettuce="$LETTUCE")
 info "command=./mvnw ${MVN_ARGS[*]}"
-./mvnw "${MVN_ARGS[@]}" > "$OUT/build.log" 2>&1
+timeout "${POC_RUN_TIMEOUT:-150m}" ./mvnw "${MVN_ARGS[@]}" > "$OUT/build.log" 2>&1
 rc_mvn=$?
 info "maven_exit=$rc_mvn"
 [ -d target/surefire-reports ] && cp -r target/surefire-reports "$OUT/surefire-reports"
@@ -105,10 +126,16 @@ compose logs --no-color > "$OUT/redis-containers.log" 2>&1
 # --- teardown + extract ----------------------------------------------------------------
 compose down -v --remove-orphans >> "$OUT/redis-env.log" 2>&1
 rm -f "$WORK_DIR"/*.sock
-info "sdr_modified_files_after=$(git -C "$SDR" status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
+info "sdr_modified_files_after=$(sdr_modified "$SDR") sdr_modified_outside_src_test_after=$(sdr_modified_outside_tests "$SDR")"
 info "finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 stage="$(python3 "$ROOT/scripts/extract.py" "$OUT" "$RES" "$SDR")"
 echo "$LINE $RUN: $(tr '\n' ' ' < "$RES/build-status.txt")"
+if grep -q "Loaded from the build cache" "$OUT/build.log"; then
+  info "ENV_FAIL=parts of the build were replayed from the Develocity build cache, so this is not a real run"; finish 95
+fi
+if [ $rc_mvn -eq 124 ]; then
+  info "ENV_FAIL=run exceeded POC_RUN_TIMEOUT (${POC_RUN_TIMEOUT:-150m}) and was stopped"; finish 94
+fi
 if [ "$stage" = other ]; then
   info "ENV_FAIL=build failed outside compilation and tests ($(sed -n 's/^failed_goal=//p' "$RES/build-status.txt"))"; finish 93
 fi

@@ -1,0 +1,52 @@
+diff --git a/src/test/java/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactoryTests.java b/src/test/java/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactoryTests.java
+index 4011a49..a904417 100644
+--- a/src/test/java/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactoryTests.java
++++ b/src/test/java/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactoryTests.java
+@@ -19,12 +19,12 @@ import static org.assertj.core.api.Assertions.*;
+ import static org.junit.Assume.*;
+ import static org.mockito.Mockito.*;
+ 
+-import io.lettuce.core.EpollProvider;
+-import io.lettuce.core.KqueueProvider;
+ import io.lettuce.core.ReadFrom;
+ import io.lettuce.core.RedisException;
+ import io.lettuce.core.api.async.RedisAsyncCommands;
+ import io.lettuce.core.api.reactive.BaseRedisReactiveCommands;
++import io.lettuce.core.resource.EpollProvider;
++import io.lettuce.core.resource.KqueueProvider;
+ import reactor.test.StepVerifier;
+ 
+ import java.io.File;
+diff --git a/src/test/java/org/springframework/data/redis/test/extension/LettuceTestClientResources.java b/src/test/java/org/springframework/data/redis/test/extension/LettuceTestClientResources.java
+index 71dcfa8..1b7ef99 100644
+--- a/src/test/java/org/springframework/data/redis/test/extension/LettuceTestClientResources.java
++++ b/src/test/java/org/springframework/data/redis/test/extension/LettuceTestClientResources.java
+@@ -15,15 +15,16 @@
+  */
+ package org.springframework.data.redis.test.extension;
+ 
++import io.lettuce.core.Subscription;
+ import io.lettuce.core.event.Event;
+ import io.lettuce.core.event.EventBus;
+ import io.lettuce.core.resource.ClientResources;
+ import io.lettuce.core.resource.DefaultClientResources;
+-import reactor.core.publisher.Flux;
+ 
+ import java.io.Closeable;
+ import java.io.IOException;
+ import java.util.concurrent.TimeUnit;
++import java.util.function.Consumer;
+ 
+ import org.springframework.core.Ordered;
+ 
+@@ -48,8 +49,8 @@ public class LettuceTestClientResources {
+ 
+ 		return DefaultClientResources.builder().ioThreadPoolSize(4).computationThreadPoolSize(4).eventBus(new EventBus() {
+ 			@Override
+-			public Flux<Event> get() {
+-				return Flux.empty();
++			public Subscription subscribe(Consumer<Event> listener) {
++				return () -> {};
+ 			}
+ 
+ 			@Override

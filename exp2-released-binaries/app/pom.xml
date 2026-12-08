@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>poc</groupId>
+    <artifactId>sdr-lettuce-usage-app</artifactId>
+    <version>1.0</version>
+    <packaging>jar</packaging>
+    <description>
+        Exercises the ways Spring Data Redis exposes Lettuce, against live Redis endpoints.
+        Built against a released spring-data-redis binary; the Lettuce jar on the classpath is swapped at run time.
+    </description>
+
+    <properties>
+        <!-- all four are passed on the command line by run.sh, from lines.conf -->
+        <sdr.version>4.2.0</sdr.version>
+        <lettuce.version>7.8.0.RELEASE</lettuce.version>
+        <reactor.bom.version>2026.0.0</reactor.bom.version>
+        <pool.version>2.13.1</pool.version>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-bom</artifactId>
+                <version>${reactor.bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- the released SDR binary, from Maven Central -->
+        <dependency>
+            <groupId>org.springframework.data</groupId>
+            <artifactId>spring-data-redis</artifactId>
+            <version>${sdr.version}</version>
+        </dependency>
+        <!-- optional in SDR's pom, so every application declares the driver itself: this is the jar that is swapped -->
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+            <version>${lettuce.version}</version>
+        </dependency>
+        <!-- optional in SDR's pom (and no longer a hard dependency of Lettuce 8.0): needed for the reactive API -->
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+        </dependency>
+        <!-- optional in SDR's pom: needed for LettucePoolingClientConfiguration -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+            <version>${pool.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- one build directory per SDR release, so the compiled classes of different releases never mix -->
+        <directory>${project.basedir}/target/sdr-${sdr.version}</directory>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -77,9 +77,39 @@ fi
 sdr_lines | while read -r folder ref; do
   d="$WORK/$folder"
   if [ ! -d "$d/.git" ]; then
-    git clone -q -c advice.detachedHead=false --depth 1 --branch "$ref" "$SDR_REPO" "$d"
+    commit="$(ref_commit "$ref")"
+    if [ -n "$commit" ]; then
+      # branch@commit: fetch exactly that commit
+      git init -q "$d" && git -C "$d" remote add origin "$SDR_REPO"
+      git -C "$d" fetch -q --depth 1 origin "$commit" || die "cannot fetch commit $commit for $folder"
+      git -C "$d" -c advice.detachedHead=false checkout -q FETCH_HEAD
+    else
+      git clone -q -c advice.detachedHead=false --depth 1 --branch "$ref" "$SDR_REPO" "$d"
+    fi
   fi
-  [ -z "$(git -C "$d" status --porcelain --untracked-files=no)" ] || die "$folder has local modifications; SDR source must stay untouched"
-  echo "$folder ref=$ref sha=$(git -C "$d" rev-parse HEAD) version=$(sed -nE '0,/<version>/s/.*<version>([^<]+)<\/version>.*/\1/p' "$d/pom.xml") pinned_lettuce=$(sed -nE 's/.*<lettuce>([^<$]+)<\/lettuce>.*/\1/p' "$d/pom.xml" | head -1)"
+  patch="$(sdr_patch "$folder")"; extra=""
+  if [ -n "$patch" ]; then
+    # patched line: test sources only, never production sources or the build
+    [ -f "$ROOT/$patch" ] || die "patch $patch for $folder not found"
+    outside="$(grep -E '^(---|\+\+\+) [ab]/' "$ROOT/$patch" | grep -v -E '^(---|\+\+\+) [ab]/src/test/' || true)"
+    [ -z "$outside" ] || die "$patch touches files outside src/test/: $outside"
+    git -C "$d" checkout -q -- .
+    git -C "$d" apply "$ROOT/$patch" || die "$patch does not apply to $folder ($ref)"
+    [ "$(sdr_modified_outside_tests "$d")" = 0 ] || die "$folder has modifications outside src/test/"
+    extra=" patch=$patch patched_test_files=$(sdr_modified "$d") modified_outside_src_test=0"
+  else
+    [ "$(sdr_modified "$d")" = 0 ] || die "$folder has local modifications; SDR source must stay untouched"
+  fi
+  version="$(sdr_version "$d")"
+  case "$version" in *-SNAPSHOT)
+    # A snapshot build: let Maven download its Spring Data snapshot dependencies now, so that a missing
+    # repository shows up here and not in the middle of the runs.
+    mkdir -p "$RAW/setup"
+    (cd "$d" && ./mvnw -B -ntp dependency:tree -Dincludes=org.springframework.data) > "$RAW/setup/$folder.resolve.log" 2>&1 \
+      || die "$folder ($version) is a snapshot build and its dependencies could not be resolved, see $RAW/setup/$folder.resolve.log.
+       Snapshot builds need https://repo.spring.io/snapshot. If that host is not reachable, remove $folder from SDR_LINES in poc.lock."
+    ;;
+  esac
+  echo "$folder ref=$(ref_label "$ref") sha=$(git -C "$d" rev-parse HEAD) version=$version pinned_lettuce=$(sed -nE 's/.*<lettuce>([^<$]+)<\/lettuce>.*/\1/p' "$d/pom.xml" | head -1)$extra"
 done | tee "$RESULTS/sdr-lines.txt"
 echo "setup done"
