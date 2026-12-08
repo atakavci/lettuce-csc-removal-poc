@@ -1,0 +1,21 @@
+# Entry-by-entry diff (CRC-32 + name) of the two installed jars: '<' baseline only, '>' trimmed only.
+# Anything other than the removed classes and version-carrying metadata would be a surprise.
+1894,1901d1893
+< 00000000 io/lettuce/core/support/caching/
+< d96de109 io/lettuce/core/support/caching/CacheAccessor.class
+< c292c0c2 io/lettuce/core/support/caching/CacheFrontend$ValueRetrievalException.class
+< a94f2a7f io/lettuce/core/support/caching/CacheFrontend.class
+< d27ebc94 io/lettuce/core/support/caching/ClientSideCaching.class
+< 38c82f2c io/lettuce/core/support/caching/DefaultRedisCache.class
+< 52e76258 io/lettuce/core/support/caching/MapCacheAccessor.class
+< afa9cbf1 io/lettuce/core/support/caching/RedisCache.class
+2108c2100
+< 7e6680bc META-INF/MANIFEST.MF
+---
+> 3be1bca6 META-INF/MANIFEST.MF
+2112,2113c2104,2105
+< 2be9a4ea META-INF/maven/io.lettuce/lettuce-core/pom.properties
+< b73416ae META-INF/maven/io.lettuce/lettuce-core/pom.xml
+---
+> 8161f6df META-INF/maven/io.lettuce/lettuce-core/pom.properties
+> abf030f4 META-INF/maven/io.lettuce/lettuce-core/pom.xml

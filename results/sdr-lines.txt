@@ -1,0 +1,4 @@
+sdr-4.2.x ref=4.2.0 sha=5c390dbd32aa1fce6a064f87b8cc554b3beff83f version=4.2.0 pinned_lettuce=7.8.0.RELEASE
+sdr-4.1.x ref=4.1.3 sha=bfcb3880772474d9f7424098f5b38d2bc1e26692 version=4.1.3 pinned_lettuce=7.5.2.RELEASE
+sdr-4.0.x ref=4.0.9 sha=3fba0a3ba93940ce2dd641fe1151490a3dd0d6c1 version=4.0.9 pinned_lettuce=6.8.2.RELEASE
+sdr-3.5.x ref=3.5.13 sha=42619b203148bae01235fe14f3cff3e171d93ebf version=3.5.13 pinned_lettuce=6.6.0.RELEASE

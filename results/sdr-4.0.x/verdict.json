@@ -1,0 +1,16 @@
+{
+ "line": "sdr-4.0.x",
+ "sdr_ref": "4.0.9",
+ "pinned_lettuce": "6.8.2.RELEASE",
+ "baseline": "fail",
+ "trimmed": "fail",
+ "verdict": "pre-existing break",
+ "what": "production sources do not compile: 11 error(s), same set with baseline and trimmed; first: `src/main/java/org/springframework/data/redis/connection/lettuce/LettuceClusterKeyCommands.java:[111,129]` incompatible types: byte @org.jspecify.annotations.NonNull [] cannot be converted to java.lang.String",
+ "baseline_stage": "main-compile",
+ "trimmed_stage": "main-compile",
+ "compile_errors_baseline": 11,
+ "compile_errors_trimmed": 11,
+ "compile_errors_only_trimmed": 0,
+ "tests_compared": 0,
+ "test_differences": 0
+}

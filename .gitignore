@@ -1,0 +1,10 @@
+# Clones of Lettuce and Spring Data Redis, plus raw run output (build logs, surefire reports).
+# Everything in here is recreated by `make setup` / `make run`.
+/work/
+
+# Local tooling
+/.claude/
+/.idea/
+/.vscode/
+__pycache__/
+*.pyc

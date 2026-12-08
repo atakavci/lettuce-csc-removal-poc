@@ -1,0 +1,3 @@
+removed_type_references=0
+client_tracking_uses=0
+support_imports=AsyncConnectionPoolSupport, AsyncPool, BoundedPoolConfig, CommonsPool2ConfigConverter, ConnectionPoolSupport

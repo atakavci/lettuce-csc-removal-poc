@@ -1,0 +1,23 @@
+# Pinned inputs of the POC. Sourced by the scripts (plain KEY=VALUE shell syntax).
+# Change a value here (or override it in the environment) to re-run against something else.
+
+# --- Lettuce ---------------------------------------------------------------
+LETTUCE_REPO=https://github.com/redis/lettuce.git
+# Commit of `main` used for the recorded results. Set to `main` to test the current head.
+LETTUCE_REF=62da7d23283d8f1c26ae0f636f03820f1c4451d6
+# Version names the two locally installed jars get (~/.m2 only, never published).
+BASELINE_VERSION=8.0.0-BASELINE
+TRIMMED_VERSION=8.0.0-TRIMMED
+
+# --- Spring Data Redis -----------------------------------------------------
+SDR_REPO=https://github.com/spring-projects/spring-data-redis.git
+# folder=ref pairs. ref is a tag or branch. Release tags resolve from Maven Central only;
+# branch heads and `main` are -SNAPSHOT builds and additionally need https://repo.spring.io.
+# To add main:  sdr-main=main
+SDR_LINES="sdr-4.2.x=4.2.0 sdr-4.1.x=4.1.3 sdr-4.0.x=4.0.9 sdr-3.5.x=3.5.13"
+# Line whose docker-compose Redis setup is used for lines that ship none (3.5.x).
+COMPOSE_FALLBACK_LINE=sdr-4.0.x
+
+# --- Environment -----------------------------------------------------------
+REDIS_IMAGE=redis:8.6.2
+JDK_MAJOR=17

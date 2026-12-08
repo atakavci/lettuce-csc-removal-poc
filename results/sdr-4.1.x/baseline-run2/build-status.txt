@@ -1,0 +1,9 @@
+build=FAILURE
+failed_goal=maven-compiler-plugin:testCompile
+stage=test-compile
+compile_errors=6
+tests=0
+pass=0
+fail=0
+error=0
+skipped=0

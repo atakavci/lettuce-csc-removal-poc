@@ -1,0 +1,16 @@
+{
+ "line": "sdr-3.5.x",
+ "sdr_ref": "3.5.13",
+ "pinned_lettuce": "6.6.0.RELEASE",
+ "baseline": "fail",
+ "trimmed": "fail",
+ "verdict": "pre-existing break",
+ "what": "production sources do not compile: 1 error(s), same set with baseline and trimmed; first: `~/.m2/repository/io/lettuce/lettuce-core/<lettuce-version>/lettuce-core-<lettuce-version>.jar!/META-INF/lettuce-core.kotlin_module:[-1,-1]` Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.2.0, expec",
+ "baseline_stage": "main-compile",
+ "trimmed_stage": "main-compile",
+ "compile_errors_baseline": 1,
+ "compile_errors_trimmed": 1,
+ "compile_errors_only_trimmed": 0,
+ "tests_compared": 0,
+ "test_differences": 0
+}

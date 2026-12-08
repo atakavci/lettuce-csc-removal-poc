@@ -1,0 +1,8 @@
+lettuce_repo=https://github.com/redis/lettuce.git
+lettuce_sha=62da7d23283d8f1c26ae0f636f03820f1c4451d6
+lettuce_base_version=8.0.0-SNAPSHOT
+jdk=openjdk version "17.0.21.1" 2026-11-17
+build_command=./mvnw -B -ntp -DskipTests clean install
+baseline=8.0.0-BASELINE classes=2014 caching_entries=7
+trimmed=8.0.0-TRIMMED classes=2007 caching_entries=0
+generated_patch=identical to lettuce/trimmed.patch
